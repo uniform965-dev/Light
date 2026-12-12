@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國中理化｜光學互動實驗室</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Noto Sans TC & Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        lab: {
+                            bg: '#070b14',
+                            card: '#0f172a',
+                            canvas: '#050811',
+                            border: '#1e293b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #070b14;
+            color: #e2e8f0;
+            font-family: "Noto Sans TC", "Inter", sans-serif;
+        }
+        /* 自訂滑桿樣式 */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #1e293b;
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #7dd3fc;
+        }
+        /* 畫布容器 */
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background-color: #050811;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8);
+        }
+        @media (min-width: 1024px) {
+            .canvas-wrapper {
+                height: 460px;
+            }
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        /* 隱藏捲軸但保留捲動功能 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+                <!-- Logo 與標題 -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-lg font-bold text-white tracking-wide">國中理化｜光學互動實驗室</h1>
+                            <p class="text-xs text-slate-400">Optics Interactive Lab</p>
+                        </div>
+                    </div>
+                    <!-- 手機版測驗按鈕 -->
+                    <button onclick="openQuizModal()" class="md:hidden px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 text-sm font-medium hover:bg-amber-500/25 transition flex items-center gap-1.5">
+                        <span>📝</span> 隨堂測驗
+                    </button>
+                </div>
+
+                <!-- 單元切換導覽 -->
+                <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0" id="unitNav">
+                    <button data-unit="pinhole" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all">1. 針孔成像</button>
+                    <button data-unit="reflection" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all">2. 光的反射</button>
+                    <button data-unit="mirror" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all">3. 面鏡成像</button>
+                    <button data-unit="refraction" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all">4. 光的折射</button>
+                    <button data-unit="lens" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all">5. 透鏡成像</button>
+                </nav>
+
+                <!-- 桌機版測驗按鈕 -->
+                <button onclick="openQuizModal()" class="hidden md:flex px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-300 border border-amber-500/40 text-sm font-semibold hover:from-amber-500/30 hover:to-orange-500/30 transition shadow-sm items-center gap-1.5 shrink-0">
+                    <span>📝</span> 隨堂小測驗
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 單元標題與子選單區 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 id="unitTitle" class="text-2xl font-bold text-white flex items-center gap-2"></h2>
+                <p id="unitSubtitle" class="text-sm text-slate-400 mt-0.5"></p>
+            </div>
+            <!-- 子選單容器 (用於面鏡、透鏡等) -->
+            <div id="subMenuContainer" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- 實驗畫布與控制面板 Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- 左側：互動式 Canvas 模擬畫布 (佔 8 欄) -->
+            <div class="lg:col-span-8 flex flex-col gap-3">
+                <div class="canvas-wrapper border border-slate-800 relative">
+                    <canvas id="opticsCanvas"></canvas>
+                    <!-- 畫布互動提示標籤 -->
+                    <div id="canvasHint" class="hidden absolute top-3 left-3 px-2.5 py-1 rounded-md bg-slate-900/80 border border-slate-700/80 text-xs text-sky-300 backdrop-blur-sm pointer-events-none">
+                        💡 可直接在畫布上左右拖曳物體
+                    </div>
+                    <!-- 特殊現象警告標籤 (如全反射、不成像) -->
+                    <div id="canvasAlert" class="hidden absolute top-3 right-3 px-3 py-1.5 rounded-md bg-rose-500/20 border border-rose-500/50 text-xs font-bold text-rose-300 backdrop-blur-sm pointer-events-none animate-pulse">
+                    </div>
+                </div>
+                <!-- 圖例說明列 -->
+                <div id="canvasLegend" class="flex flex-wrap items-center gap-4 px-3 py-2 rounded-lg bg-slate-900/60 border border-slate-800/80 text-xs text-slate-300">
+                </div>
+            </div>
+
+            <!-- 右側：控制面板與動態性質面板 (佔 4 欄) -->
+            <div class="lg:col-span-4 flex flex-col gap-5">
+                <!-- 參數控制卡片 -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 shadow-lg">
+                    <h3 class="text-sm font-bold text-sky-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                        實驗參數控制
+                    </h3>
+                    <div id="controlsContainer" class="space-y-4"></div>
+                </div>
+
+                <!-- 動態成像性質面板 -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 shadow-lg flex-1">
+                    <h3 class="text-sm font-bold text-emerald-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                        即時觀察與性質分析
+                    </h3>
+                    <div id="propertiesContainer" class="space-y-2.5 text-sm"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 國中理化重點整理卡片 -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-6 shadow-lg">
+            <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2 border-b border-slate-800 pb-3">
+                <span class="text-amber-400">📚</span> 國中理化重點整理
+            </h3>
+            <div id="notesContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm leading-relaxed"></div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500 mt-auto">
+        國中理化光學互動實驗室 • 專為台灣國中自然科學教學設計
+    </footer>
+
+    <!-- 隨堂小測驗彈窗 (Modal) -->
+    <div id="quizModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <span>📝</span> 光學觀念隨堂小測驗（共 5 題）
+                </h3>
+                <button onclick="closeQuizModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <!-- Modal Body -->
+            <div id="quizBody" class="p-6 overflow-y-auto space-y-6 flex-1"></div>
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between">
+                <div id="quizScoreText" class="text-sm font-semibold text-amber-400"></div>
+                <div class="flex gap-2">
+                    <button onclick="resetQuiz()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-200 text-sm font-medium hover:bg-slate-700 transition">重新測驗</button>
+                    <button onclick="closeQuizModal()" class="px-4 py-2 rounded-lg bg-sky-600 text-white text-sm font-medium hover:bg-sky-500 transition">關閉</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 全域狀態管理 (Global State)
+        // ==========================================
+        const state = {
+            currentUnit: 'pinhole',
+            // 1. 針孔成像
+            pinhole: {
+                p: 150,       // 物距 (px)
+                q: 150,       // 像距 (px)
+                holeSize: 6   // 針孔直徑 (px)
+            },
+            // 2. 光的反射
+            reflection: {
+                angle: 40,        // 入射角 (度)
+                surface: 'smooth' // 'smooth' | 'rough'
+            },
+            // 3. 面鏡成像
+            mirror: {
+                type: 'plane',    // 'plane' | 'convex' | 'concave'
+                p: 160,           // 物距 (px)
+                f: 90,            // 焦距 (px)
+                showRays: true
+            },
+            // 4. 光的折射
+            refraction: {
+                n1: 1.00,         // 上層介質折射率
+                n2: 1.33,         // 下層介質折射率
+                angle: 45         // 入射角 (度)
+            },
+            // 5. 透鏡成像
+            lens: {
+                type: 'convex',   // 'convex' | 'concave'
+                p: 180,           // 物距 (px)
+                f: 80             // 焦距 (px)
+            },
+            isDragging: false
+        };
+
+        const MEDIA_LIST = [
+            { name: '空氣', n: 1.00, color: 'rgba(15, 23, 42, 0.3)', speedLabel: '最快 (≈ 3×10⁸ m/s)' },
+            { name: '水', n: 1.33, color: 'rgba(14, 165, 233, 0.18)', speedLabel: '次快 (≈ 2.25×10⁸ m/s)' },
+            { name: '玻璃', n: 1.50, color: 'rgba(99, 102, 241, 0.22)', speedLabel: '較慢 (≈ 2.0×10⁸ m/s)' },
+            { name: '鑽石', n: 2.42, color: 'rgba(168, 85, 247, 0.25)', speedLabel: '最慢 (≈ 1.24×10⁸ m/s)' }
+        ];
+
+        // 畫布與環境變數
+        const canvas = document.getElementById('opticsCanvas');
+        const ctx = canvas.getContext('2d');
+        let cw = 800, ch = 460;
+
+        // ==========================================
+        // 單元靜態資料 (標題、重點整理)
+        // ==========================================
+        const UNIT_INFO = {
+            pinhole: {
+                title: '1. 針孔成像 (Pinhole Imaging)',
+                subtitle: '利用光的直進性，觀察物距、像距與針孔大小對成像的影響',
+                hint: false,
+                legend: [
+                    { color: '#fbbf24', text: '燭火頂端光線' },
+                    { color: '#38bdf8', text: '燭身底部光線' },
+                    { color: '#94a3b8', text: '針孔板與紙屏' }
+                ],
+                notes: [
+                    { title: '光的直進性', content: '光在均勻介質中沿直線傳播。蠟燭頂端發出的光通過針孔後射到紙屏下方，底部光線則射到紙屏上方，因此形成<strong>上下顛倒、左右相反的實像</strong>。' },
+                    { title: '像的大小比例', content: '由相似三角形原理可知：<strong>像高 / 物高 = 像距 (q) / 物距 (p)</strong>。物距越小或像距越大，成像就越大；反之則越小。' },
+                    { title: '針孔大小與形狀', content: '針孔<strong>越小</strong>，像越清晰但亮度越暗；針孔<strong>越大</strong>，通過光線越多、像越亮，但重疊光斑變大導致成像模糊。針孔形狀（圓形、方形、三角形）不影響成像形狀，只要孔夠小即可成像。' }
+                ]
+            },
+            reflection: {
+                title: '2. 光的反射 (Reflection of Light)',
+                subtitle: '探索反射定律、法線定義，並比較單向反射與漫射的差異',
+                hint: false,
+                legend: [
+                    { color: '#38bdf8', text: '入射線' },
+                    { color: '#fbbf24', text: '反射線' },
+                    { color: '#64748b', text: '法線 (垂直於反射面)', dashed: true }
+                ],
+                notes: [
+                    { title: '反射定律三大要點', content: '1. 入射線、反射線與法線三者必在同一平面上。<br>2. 入射線與反射線分別位於法線的兩側。<br>3. <strong>入射角 = 反射角</strong>（注意：皆為光線與「法線」的夾角）。' },
+                    { title: '單向反射（鏡面反射）', content: '發生在平滑表面（如鏡子、平靜水面）。平行光入射後，反射光仍保持平行，因此在特定方向會覺得刺眼，且能清楚成像。' },
+                    { title: '漫射（漫反射）', content: '發生在粗糙表面（如紙張、黑板、牆壁）。平行光射到凹凸不平的表面時，<strong>每一條光線依然遵守反射定律</strong>，但因各點法線方向不同，反射光向四面八方散開，使我們能從各角度看見物體。' }
+                ]
+            },
+            mirror: {
+                title: '3. 面鏡成像 (Mirror Imaging)',
+                subtitle: '切換平面鏡、凸面鏡與凹面鏡，拖曳物體觀察反射光路與成像性質',
+                hint: true,
+                legend: [
+                    { color: '#38bdf8', text: '平行主軸光線' },
+                    { color: '#34d399', text: '過焦點 / 鏡心光線' },
+                    { color: '#fb7185', text: '虛像延長線', dashed: true }
+                ],
+                notes: [
+                    { title: '平面鏡成像', content: '永遠成<strong>正立、等大、左右相反的虛像</strong>。物距 = 像距，像與物對稱於鏡面。應用：穿衣鏡、潛望鏡。' },
+                    { title: '凸面鏡（發散面鏡）', content: '具有發散光線的作用，無論物體在哪，永遠成<strong>正立、縮小的虛像</strong>。優點是視野廣闊。應用：道路轉角廣角鏡、汽車後照鏡。' },
+                    { title: '凹面鏡（會聚面鏡）', content: '具有會聚光線的作用。物體在焦點內成正立放大虛像（如化妝鏡、牙醫口鏡）；在焦點外成倒立實像。光源置於焦點可射出平行光（如手電筒反光罩、汽車頭燈）。' }
+                ]
+            },
+            refraction: {
+                title: '4. 光的折射 (Refraction of Light)',
+                subtitle: '依據司乃耳定律模擬不同介質間的折射偏折與全反射現象',
+                hint: false,
+                legend: [
+                    { color: '#38bdf8', text: '入射線' },
+                    { color: '#34d399', text: '折射線' },
+                    { color: '#fbbf24', text: '反射線 (部分反射/全反射)' }
+                ],
+                notes: [
+                    { title: '折射的成因', content: '光在不同介質中的<strong>傳播速率不同</strong>，當光斜向射入另一介質時，行進方向會發生偏折（垂直入射時角度為 0°，不偏折但速率仍改變）。光速大小：真空 > 空氣 > 水 > 玻璃 > 鑽石。' },
+                    { title: '偏折方向口訣', content: '<strong>「快到慢，偏向法線」</strong>（如空氣進水，入射角 > 折射角）；<br><strong>「慢到快，偏離法線」</strong>（如水進空氣，入射角 < 折射角）。' },
+                    { title: '生活現象與全反射', content: '水中筷子看似折斷、泳池看起來比實際淺，皆為折射造成。當光由光密介質（慢）射向光疏介質（快）且入射角大於<strong>臨界角</strong>時，光線會完全反射回原介質，稱為「全反射」（應用：光纖通訊）。' }
+                ]
+            },
+            lens: {
+                title: '5. 透鏡成像 (Lens Imaging)',
+                subtitle: '拖曳物體或點選快速位置，完整掌握凸透鏡與凹透鏡的三條標準作圖光線',
+                hint: true,
+                legend: [
+                    { color: '#38bdf8', text: '光線1：平行主軸 → 過焦點' },
+                    { color: '#fbbf24', text: '光線2：過鏡心 O 不偏折' },
+                    { color: '#34d399', text: '光線3：過焦點 → 平行主軸' }
+                ],
+                notes: [
+                    { title: '凸透鏡（會聚透鏡）', content: '中間厚、邊緣薄。成像隨物距改變：<br>• p > 2F：倒立縮小實像（照相機）<br>• p = 2F：倒立等大實像（複印機）<br>• F < p < 2F：倒立放大實像（投影機）<br>• p = F：不成像<br>• p < F：正立放大虛像（放大鏡）' },
+                    { title: '凹透鏡（發散透鏡）', content: '中間薄、邊緣厚。無論物體置於何處，永遠在物體同側成<strong>正立、縮小的虛像</strong>，且像距恆小於焦距。' },
+                    { title: '眼鏡與視力矯正', content: '<strong>近視眼</strong>因眼球過長或水晶體焦距過短，成像在視網膜前方，需配戴<strong>凹透鏡</strong>發散光線；<strong>遠視眼／老花眼</strong>成像在視網膜後方，需配戴<strong>凸透鏡</strong>會聚光線。' }
+                ]
+            }
+        };
+
+        // ==========================================
+        // 初始化與畫布尺寸自適應
+        // ==========================================
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            cw = rect.width;
+            ch = rect.height;
+            canvas.width = cw * dpr;
+            canvas.height = ch * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            draw();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // ==========================================
+        // 單元切換邏輯
+        // ==========================================
+        function switchUnit(unit) {
+            state.currentUnit = unit;
+            // 更新導覽列按鈕樣式
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.unit === unit) {
+                    btn.className = 'nav-btn px-3.5 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition-all bg-sky-500/20 text-sky-300 border border-sky-500/50 shadow-sm shadow-sky-500/10';
+                } else {
+                    btn.className = 'nav-btn px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/70 border border-transparent';
+                }
+            });
+
+            const info = UNIT_INFO[unit];
+            document.getElementById('unitTitle').textContent = info.title;
+            document.getElementById('unitSubtitle').textContent = info.subtitle;
+            document.getElementById('canvasHint').classList.toggle('hidden', !info.hint);
+
+            // 更新圖例
+            const legendEl = document.getElementById('canvasLegend');
+            legendEl.innerHTML = info.legend.map(item => `
+                <div class="flex items-center gap-2">
+                    <span class="inline-block w-5 h-0.5" style="background:${item.dashed ? 'transparent' : item.color}; border-top: ${item.dashed ? '2px dashed ' + item.color : 'none'}"></span>
+                    <span>${item.text}</span>
+                </div>
+            `).join('');
+
+            // 更新重點整理
+            const notesEl = document.getElementById('notesContainer');
+            notesEl.innerHTML = info.notes.map(n => `
+                <div class="bg-slate-950/60 border border-slate-800/80 rounded-lg p-4">
+                    <h4 class="font-bold text-sky-300 mb-1.5">${n.title}</h4>
+                    <p class="text-slate-300">${n.content}</p>
+                </div>
+            `).join('');
+
+            renderSubMenu();
+            renderControls();
+            draw();
+        }
+
+        // 渲染子選單 (面鏡、透鏡)
+        function renderSubMenu() {
+            const container = document.getElementById('subMenuContainer');
+            container.innerHTML = '';
+
+            if (state.currentUnit === 'mirror') {
+                const types = [
+                    { id: 'plane', label: '平面鏡' },
+                    { id: 'convex', label: '凸面鏡 (發散)' },
+                    { id: 'concave', label: '凹面鏡 (會聚)' }
+                ];
+                types.forEach(t => {
+                    const btn = document.createElement('button');
+                    const active = state.mirror.type === t.id;
+                    btn.className = `px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${active ? 'bg-indigo-500 text-white shadow-md shadow-indigo-500/30' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`;
+                    btn.textContent = t.label;
+                    btn.onclick = () => {
+                        state.mirror.type = t.id;
+                        renderSubMenu();
+                        renderControls();
+                        draw();
+                    };
+                    container.appendChild(btn);
+                });
+            } else if (state.currentUnit === 'lens') {
+                const types = [
+                    { id: 'convex', label: '凸透鏡 (會聚透鏡)' },
+                    { id: 'concave', label: '凹透鏡 (發散透鏡)' }
+                ];
+                types.forEach(t => {
+                    const btn = document.createElement('button');
+                    const active = state.lens.type === t.id;
+                    btn.className = `px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${active ? 'bg-indigo-500 text-white shadow-md shadow-indigo-500/30' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`;
+                    btn.textContent = t.label;
+                    btn.onclick = () => {
+                        state.lens.type = t.id;
+                        renderSubMenu();
+                        renderControls();
+                        draw();
+                    };
+                    container.appendChild(btn);
+                });
+            }
+        }
+
+        // 渲染右側參數控制項
+        function renderControls() {
+            const container = document.getElementById('controlsContainer');
+            container.innerHTML = '';
+
+            if (state.currentUnit === 'pinhole') {
+                container.innerHTML = `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">物距 (蠟燭到針孔 p)</span><span class="text-sky-400 font-mono font-bold" id="val-p">${state.pinhole.p} cm</span></div>
+                        <input type="range" min="60" max="240" value="${state.pinhole.p}" class="w-full" oninput="state.pinhole.p=+this.value; document.getElementById('val-p').textContent=this.value+' cm'; draw();">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">像距 (針孔到紙屏 q)</span><span class="text-sky-400 font-mono font-bold" id="val-q">${state.pinhole.q} cm</span></div>
+                        <input type="range" min="60" max="240" value="${state.pinhole.q}" class="w-full" oninput="state.pinhole.q=+this.value; document.getElementById('val-q').textContent=this.value+' cm'; draw();">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">針孔大小 (孔徑)</span><span class="text-amber-400 font-mono font-bold" id="val-h">${state.pinhole.holeSize} mm</span></div>
+                        <input type="range" min="2" max="24" value="${state.pinhole.holeSize}" class="w-full" oninput="state.pinhole.holeSize=+this.value; document.getElementById('val-h').textContent=this.value+' mm'; draw();">
+                    </div>
+                `;
+            } else if (state.currentUnit === 'reflection') {
+                container.innerHTML = `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">入射角 (θ₁)</span><span class="text-sky-400 font-mono font-bold" id="val-ang">${state.reflection.angle}°</span></div>
+                        <input type="range" min="0" max="85" value="${state.reflection.angle}" class="w-full" oninput="state.reflection.angle=+this.value; document.getElementById('val-ang').textContent=this.value+'°'; draw();">
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-300 block mb-2">反射面材質</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="state.reflection.surface='smooth'; renderControls(); draw();" class="py-2 px-3 rounded-lg text-xs font-semibold border transition ${state.reflection.surface==='smooth' ? 'bg-sky-500/20 border-sky-400 text-sky-300' : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700'}">平滑面 (單向反射)</button>
+                            <button onclick="state.reflection.surface='rough'; renderControls(); draw();" class="py-2 px-3 rounded-lg text-xs font-semibold border transition ${state.reflection.surface==='rough' ? 'bg-sky-500/20 border-sky-400 text-sky-300' : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700'}">粗糙面 (漫射)</button>
+                        </div>
+                    </div>
+                `;
+            } else if (state.currentUnit === 'mirror') {
+                const isCurved = state.mirror.type !== 'plane';
+                container.innerHTML = `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">物距 (p)</span><span class="text-sky-400 font-mono font-bold" id="val-mp">${Math.round(state.mirror.p)} cm</span></div>
+                        <input type="range" id="slider-mp" min="30" max="280" value="${state.mirror.p}" class="w-full" oninput="state.mirror.p=+this.value; document.getElementById('val-mp').textContent=this.value+' cm'; draw();">
+                    </div>
+                    ${isCurved ? `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">焦距 (f)</span><span class="text-amber-400 font-mono font-bold" id="val-mf">${state.mirror.f} cm</span></div>
+                        <input type="range" min="50" max="130" value="${state.mirror.f}" class="w-full" oninput="state.mirror.f=+this.value; document.getElementById('val-mf').textContent=this.value+' cm'; draw();">
+                    </div>` : ''}
+                    <label class="flex items-center gap-2.5 cursor-pointer pt-1">
+                        <input type="checkbox" ${state.mirror.showRays ? 'checked' : ''} onchange="state.mirror.showRays=this.checked; draw();" class="w-4 h-4 rounded accent-sky-500">
+                        <span class="text-xs text-slate-300">顯示主要光線作圖軌跡</span>
+                    </label>
+                `;
+            } else if (state.currentUnit === 'refraction') {
+                const opts1 = MEDIA_LIST.map(m => `<option value="${m.n}" ${state.refraction.n1===m.n?'selected':''}>${m.name} (n = ${m.n.toFixed(2)})</option>`).join('');
+                const opts2 = MEDIA_LIST.map(m => `<option value="${m.n}" ${state.refraction.n2===m.n?'selected':''}>${m.name} (n = ${m.n.toFixed(2)})</option>`).join('');
+                container.innerHTML = `
+                    <div>
+                        <label class="text-xs text-slate-300 block mb-1">上層介質 (入射介質 n₁)</label>
+                        <select onchange="state.refraction.n1=+this.value; draw();" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">${opts1}</select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-300 block mb-1">下層介質 (折射介質 n₂)</label>
+                        <select onchange="state.refraction.n2=+this.value; draw();" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">${opts2}</select>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">入射角 (θ₁)</span><span class="text-sky-400 font-mono font-bold" id="val-rang">${state.refraction.angle}°</span></div>
+                        <input type="range" min="0" max="85" value="${state.refraction.angle}" class="w-full" oninput="state.refraction.angle=+this.value; document.getElementById('val-rang').textContent=this.value+'°'; draw();">
+                    </div>
+                `;
+            } else if (state.currentUnit === 'lens') {
+                const isConvex = state.lens.type === 'convex';
+                container.innerHTML = `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">物距 (p)</span><span class="text-sky-400 font-mono font-bold" id="val-lp">${Math.round(state.lens.p)} cm</span></div>
+                        <input type="range" id="slider-lp" min="25" max="280" value="${state.lens.p}" class="w-full" oninput="state.lens.p=+this.value; document.getElementById('val-lp').textContent=this.value+' cm'; draw();">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300">焦距 (f)</span><span class="text-amber-400 font-mono font-bold" id="val-lf">${state.lens.f} cm</span></div>
+                        <input type="range" min="50" max="110" value="${state.lens.f}" class="w-full" oninput="state.lens.f=+this.value; document.getElementById('val-lf').textContent=this.value+' cm'; draw();">
+                    </div>
+                    ${isConvex ? `
+                    <div>
+                        <span class="text-xs text-slate-400 block mb-1.5">快速預設位置</span>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button onclick="setLensPreset(2.6)" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-sky-300 border border-slate-700">p &gt; 2F</button>
+                            <button onclick="setLensPreset(2.0)" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-sky-300 border border-slate-700">p = 2F</button>
+                            <button onclick="setLensPreset(1.45)" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-sky-300 border border-slate-700">F &lt; p &lt; 2F</button>
+                            <button onclick="setLensPreset(1.0)" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-rose-300 border border-slate-700">p = F</button>
+                            <button onclick="setLensPreset(0.6)" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-emerald-300 border border-slate-700">p &lt; F</button>
+                        </div>
+                    </div>` : ''}
+                `;
+            }
+        }
+
+        function setLensPreset(mult) {
+            state.lens.p = Math.min(280, Math.max(25, Math.round(state.lens.f * mult)));
+            const slider = document.getElementById('slider-lp');
+            if (slider) slider.value = state.lens.p;
+            const valEl = document.getElementById('val-lp');
+            if (valEl) valEl.textContent = state.lens.p + ' cm';
+            draw();
+        }
+
+        // ==========================================
+        // 畫布共用繪圖工具函式
+        // ==========================================
+        function drawGrid() {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+            ctx.lineWidth = 1;
+            const step = 30;
+            for (let x = 0; x < cw; x += step) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke();
+            }
+            for (let y = 0; y < ch; y += step) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawLaserLine(x1, y1, x2, y2, color, dashed = false, width = 2, glow = true) {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            if (dashed) ctx.setLineDash([6, 5]);
+            if (glow && !dashed) {
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 8;
+            }
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawArrowHead(x, y, angle, color, size = 8) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-size, -size * 0.45);
+            ctx.lineTo(-size, size * 0.45);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawRayWithArrow(x1, y1, x2, y2, color, dashed = false) {
+            drawLaserLine(x1, y1, x2, y2, color, dashed);
+            if (!dashed) {
+                const mx = (x1 + x2) / 2;
+                const my = (y1 + y2) / 2;
+                const angle = Math.atan2(y2 - y1, x2 - x1);
+                drawArrowHead(mx, my, angle, color, 7);
+            }
+        }
+
+        // 繪製物體或像 (發光箭頭)
+        function drawObjectArrow(x, baseY, height, color, label, isVirtual = false) {
+            ctx.save();
+            const tipY = baseY - height;
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 3.5;
+            if (isVirtual) {
+                ctx.setLineDash([5, 4]);
+                ctx.globalAlpha = 0.75;
+            } else {
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 8;
+            }
+            ctx.beginPath();
+            ctx.moveTo(x, baseY);
+            ctx.lineTo(x, tipY);
+            ctx.stroke();
+
+            // 箭頭頂端
+            ctx.setLineDash([]);
+            const dir = height >= 0 ? -1 : 1;
+            ctx.beginPath();
+            ctx.moveTo(x, tipY);
+            ctx.lineTo(x - 6, tipY - dir * 10);
+            ctx.lineTo(x + 6, tipY - dir * 10);
+            ctx.closePath();
+            ctx.fill();
+
+            // 標籤
+            ctx.shadowBlur = 0;
+            ctx.globalAlpha = 1;
+            ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(label, x, height >= 0 ? tipY - 12 : tipY + 20);
+            ctx.restore();
+        }
+
+        function setAlert(msg) {
+            const el = document.getElementById('canvasAlert');
+            if (msg) {
+                el.textContent = msg;
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 主繪圖分派函式
+        // ==========================================
+        function draw() {
+            ctx.clearRect(0, 0, cw, ch);
+            drawGrid();
+            setAlert(null);
+
+            switch (state.currentUnit) {
+                case 'pinhole': drawPinhole(); break;
+                case 'reflection': drawReflection(); break;
+                case 'mirror': drawMirror(); break;
+                case 'refraction': drawRefraction(); break;
+                case 'lens': drawLens(); break;
+            }
+        }
+
+        // ==========================================
+        // 單元 1：針孔成像 (Pinhole Imaging)
+        // ==========================================
+        function drawPinhole() {
+            const { p, q, holeSize } = state.pinhole;
+            const cy = ch * 0.52;
+            const holeX = cw * 0.5;
+            const scale = Math.min(1, (cw - 120) / 500);
+            const objX = holeX - p * scale;
+            const scrX = holeX + q * scale;
+            const objH = 75; // 蠟燭總高 (從底座到燭火頂端)
+            const objTopY = cy - objH / 2;
+            const objBotY = cy + objH / 2;
+
+            // 計算像高 (相似三角形)
+            const mag = q / p;
+            const imgH = objH * mag;
+            const imgTopY = cy + imgH / 2; // 頂端射到下方
+            const imgBotY = cy - imgH / 2; // 底部射到上方
+
+            // 繪製主軸參考線
+            drawLaserLine(20, cy, cw - 20, cy, 'rgba(148,163,184,0.2)', true, 1, false);
+
+            // 繪製光線 (考慮針孔寬度造成的些微發散)
+            const halfH = holeSize * 0.45;
+            // 燭火頂端光線 (金黃色)
+            drawRayWithArrow(objX, objTopY, holeX, cy, '#fbbf24');
+            drawRayWithArrow(holeX, cy, scrX, imgTopY, '#fbbf24');
+            if (holeSize > 4) {
+                drawLaserLine(objX, objTopY, scrX, imgTopY + halfH * (1 + q/p), 'rgba(251,191,36,0.25)', false, 1, false);
+                drawLaserLine(objX, objTopY, scrX, imgTopY - halfH * (1 + q/p), 'rgba(251,191,36,0.25)', false, 1, false);
+            }
+            // 燭身底部光線 (天藍色)
+            drawRayWithArrow(objX, objBotY, holeX, cy, '#38bdf8');
+            drawRayWithArrow(holeX, cy, scrX, imgBotY, '#38bdf8');
+
+            // 繪製蠟燭 (物體)
+            ctx.save();
+            // 燭身
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(objX - 6, cy - 10, 12, objH / 2 + 10);
+            // 燭火
+            ctx.fillStyle = '#f59e0b';
+            ctx.shadowColor = '#fbbf24';
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.ellipse(objX, objTopY + 12, 6, 14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.ellipse(objX, objTopY + 15, 3, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 繪製針孔板
+            ctx.save();
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(holeX - 4, 30, 8, (cy - holeSize / 2) - 30);
+            ctx.fillRect(holeX - 4, cy + holeSize / 2, 8, ch - 30 - (cy + holeSize / 2));
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '12px "Noto Sans TC"';
+            ctx.textAlign = 'center';
+            ctx.fillText('針孔板', holeX, 22);
+            ctx.restore();
+
+            // 繪製紙屏 (成像面)
+            ctx.save();
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2;
+            ctx.fillRect(scrX - 4, 35, 10, ch - 70);
+            ctx.strokeRect(scrX - 4, 35, 10, ch - 70);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '12px "Noto Sans TC"';
+            ctx.textAlign = 'center';
+            ctx.fillText('紙屏 (成像面)', scrX, 22);
+
+            // 繪製倒立實像 (亮度隨針孔變大而增加，模糊度隨針孔變大而增加)
+            const brightness = Math.min(1, 0.35 + (holeSize / 24) * 0.65);
+            const blurPx = Math.max(0, (holeSize - 3) * 0.45);
+            ctx.globalAlpha = brightness;
+            if (blurPx > 0) ctx.filter = `blur(${blurPx}px)`;
+
+            // 倒立燭身
+            const clampedImgH = Math.min(ch - 90, imgH);
+            const scaleRatio = clampedImgH / imgH;
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(scrX + 10, cy - (clampedImgH / 2), 10, clampedImgH * 0.63);
+            // 倒立燭火
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.ellipse(scrX + 15, cy + (clampedImgH / 2) - 10 * scaleRatio, 5 * Math.min(1.5, mag), 12 * Math.min(1.5, mag), 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 標示距離
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '12px "Noto Sans TC"';
+            ctx.textAlign = 'center';
+            ctx.fillText(`物距 p = ${p} cm`, (objX + holeX) / 2, ch - 18);
+            ctx.fillText(`像距 q = ${q} cm`, (holeX + scrX) / 2, ch - 18);
+
+            // 更新性質面板
+            const sizeDesc = Math.abs(mag - 1) < 0.05 ? '等大' : (mag > 1 ? '放大' : '縮小');
+            const clarityDesc = holeSize <= 5 ? '非常清晰（但較暗）' : (holeSize <= 12 ? '適中' : '模糊（但較亮）');
+            document.getElementById('propertiesContainer').innerHTML = `
+                <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">成像性質</span><span class="font-bold text-emerald-400">上下顛倒、左右相反實像</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">放大倍率 (q/p)</span><span class="font-bold text-sky-400">${mag.toFixed(2)} 倍 (${sizeDesc})</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">清晰度與亮度</span><span class="font-bold text-amber-400">${clarityDesc}</span></div>
+                <div class="flex justify-between py-1.5"><span class="text-slate-400">物理原理</span><span class="text-slate-200">光的直進性</span></div>
+            `;
+        }
+
+        // ==========================================
+        // 單元 2：光的反射 (Reflection of Light)
+        // ==========================================
+        function drawReflection() {
+            const { angle, surface } = state.reflection;
+            const rad = (angle * Math.PI) / 180;
+            const baseY = ch * 0.78;
+            const cx = cw * 0.5;
+
+            if (surface === 'smooth') {
+                // 平滑反射面
+                ctx.save();
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.15)';
+                ctx.fillRect(40, baseY, cw - 80, 14);
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(40, baseY); ctx.lineTo(cw - 40, baseY); ctx.stroke();
+                ctx.restore();
+
+                // 法線
+                drawLaserLine(cx, 40, cx, baseY, '#64748b', true, 1.5, false);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '12px "Noto Sans TC"';
+                ctx.textAlign = 'center';
+                ctx.fillText('法線 (N)', cx, 30);
+
+                // 入射線與反射線
+                const rayLen = Math.min(cw * 0.42, baseY - 50);
+                const incX = cx - rayLen * Math.sin(rad);
+                const incY = baseY - rayLen * Math.cos(rad);
+                const refX = cx + rayLen * Math.sin(rad);
+                const refY = baseY - rayLen * Math.cos(rad);
+
+                drawRayWithArrow(incX, incY, cx, baseY, '#38bdf8');
+                drawRayWithArrow(cx, baseY, refX, refY, '#fbbf24');
+
+                // 角度弧線與文字
+                if (angle > 0) {
+                    const arcR = 55;
+                    ctx.save();
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(cx, baseY, arcR, -Math.PI / 2 - rad, -Math.PI / 2);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#fbbf24';
+                    ctx.beginPath();
+                    ctx.arc(cx, baseY, arcR, -Math.PI / 2, -Math.PI / 2 + rad);
+                    ctx.stroke();
+
+                    ctx.font = 'bold 13px Inter, sans-serif';
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(`θ₁ = ${angle}°`, cx - 12, baseY - arcR - 10);
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`θ₂ = ${angle}°`, cx + 12, baseY - arcR - 10);
+                    ctx.restore();
+                }
+
+                document.getElementById('propertiesContainer').innerHTML = `
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">反射類型</span><span class="font-bold text-sky-400">單向反射（鏡面反射）</span></div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">入射角 (θ₁)</span><span class="font-bold text-sky-300 font-mono">${angle}°</span></div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">反射角 (θ₂)</span><span class="font-bold text-amber-300 font-mono">${angle}°</span></div>
+                    <div class="flex justify-between py-1.5"><span class="text-slate-400">結論</span><span class="text-emerald-400 font-bold">入射角 = 反射角</span></div>
+                `;
+            } else {
+                // 粗糙面 (漫射)：建立固定凹凸折線
+                const facets = [
+                    { x: cx - 180, slope: -0.25 },
+                    { x: cx - 90,  slope: 0.35 },
+                    { x: cx,       slope: -0.15 },
+                    { x: cx + 90,  slope: 0.28 },
+                    { x: cx + 180, slope: -0.32 }
+                ];
+
+                // 繪製凹凸表面
+                ctx.save();
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(40, baseY);
+                for (let x = 40; x <= cw - 40; x += 15) {
+                    const yOff = Math.sin(x * 0.08) * 8 + Math.cos(x * 0.17) * 5;
+                    ctx.lineTo(x, baseY + yOff);
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                const rayLen = 170;
+                facets.forEach(f => {
+                    const hitX = f.x;
+                    const hitY = baseY + Math.sin(hitX * 0.08) * 8 + Math.cos(hitX * 0.17) * 5;
+                    // 平行入射光
+                    const incX = hitX - rayLen * Math.sin(rad);
+                    const incY = hitY - rayLen * Math.cos(rad);
+                    drawRayWithArrow(incX, incY, hitX, hitY, '#38bdf8');
+
+                    // 局部法線角度 (相對於垂直向上 -PI/2)
+                    const normAngle = -Math.PI / 2 + f.slope;
+                    drawLaserLine(hitX, hitY, hitX + 45 * Math.cos(normAngle), hitY + 45 * Math.sin(normAngle), 'rgba(148,163,184,0.45)', true, 1, false);
+
+                    // 依據反射定律計算反射方向
+                    const incDir = Math.atan2(hitY - incY, hitX - incX); // 指向表面
+                    const toInc = incDir + Math.PI; // 從表面指向光源
+                    const refDir = 2 * normAngle - toInc;
+                    const refX = hitX + rayLen * Math.cos(refDir);
+                    const refY = hitY + rayLen * Math.sin(refDir);
+                    drawRayWithArrow(hitX, hitY, refX, refY, '#fbbf24');
+                });
+
+                document.getElementById('propertiesContainer').innerHTML = `
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">反射類型</span><span class="font-bold text-amber-400">漫射（漫反射）</span></div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">是否遵守反射定律</span><span class="font-bold text-emerald-400">是！每條光線皆遵守</span></div>
+                    <div class="flex justify-between py-1.5"><span class="text-slate-400">視覺效果</span><span class="text-slate-200">反射光分散，各角度皆可見</span></div>
+                `;
+            }
+        }
+
+        // ==========================================
+        // 單元 3：面鏡成像 (Mirror Imaging)
+        // ==========================================
+        function drawMirror() {
+            const { type, p, f, showRays } = state.mirror;
+            const cy = ch * 0.54;
+            const mx = cw * 0.55; // 面鏡頂點 X
+            const objX = mx - p;
+            const objH = 65;
+
+            // 主軸
+            drawLaserLine(20, cy, cw - 20, cy, 'rgba(148,163,184,0.35)', false, 1.5, false);
+
+            // 繪製面鏡本體
+            ctx.save();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 4;
+            ctx.shadowColor = '#38bdf8';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            if (type === 'plane') {
+                ctx.moveTo(mx, 45);
+                ctx.lineTo(mx, ch - 45);
+            } else if (type === 'concave') {
+                // 凹面鏡 (向內凹，焦點在左側)
+                ctx.moveTo(mx - 22, 45);
+                ctx.quadraticCurveTo(mx + 14, cy, mx - 22, ch - 45);
+            } else {
+                // 凸面鏡 (向外凸，焦點在右側)
+                ctx.moveTo(mx + 22, 45);
+                ctx.quadraticCurveTo(mx - 14, cy, mx + 22, ch - 45);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            // 繪製焦點 F 與球心 C (曲面鏡)
+            if (type !== 'plane') {
+                const fSign = type === 'concave' ? -1 : 1;
+                const fx = mx + fSign * f;
+                const cx2 = mx + fSign * 2 * f;
+                [ { x: fx, label: 'F' }, { x: cx2, label: 'C (2F)' } ].forEach(pt => {
+                    if (pt.x > 15 && pt.x < cw - 15) {
+                        ctx.fillStyle = '#fbbf24';
+                        ctx.beginPath(); ctx.arc(pt.x, cy, 4, 0, Math.PI * 2); ctx.fill();
+                        ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
+                        ctx.fillText(pt.label, pt.x, cy + 18);
+                    }
+                });
+            }
+
+            // 計算成像 (q > 0 表示在左側實像，q < 0 表示在右側虛像)
+            let q, imgH, isVirtual = false, noImage = false;
+            if (type === 'plane') {
+                q = -p;
+                imgH = objH;
+                isVirtual = true;
+            } else {
+                const fSigned = type === 'concave' ? f : -f;
+                if (Math.abs(p - fSigned) < 2) {
+                    noImage = true;
+                } else {
+                    q = (p * fSigned) / (p - fSigned);
+                    const m = -q / p;
+                    imgH = objH * m;
+                    isVirtual = q < 0;
+                }
+            }
+
+            const imgX = mx - q; // q>0 在左側，q<0 在右側
+
+            // 繪製光線
+            if (showRays) {
+                const tipY = cy - objH;
+                if (type === 'plane') {
+                    // 光線1：水平射向鏡面，原路反射
+                    drawRayWithArrow(objX, tipY, mx, tipY, '#38bdf8');
+                    drawLaserLine(mx, tipY, imgX, tipY, '#fb7185', true, 1.5, false);
+                    // 光線2：射向鏡心 O，對稱反射
+                    drawRayWithArrow(objX, tipY, mx, cy, '#34d399');
+                    drawRayWithArrow(mx, cy, objX, cy + objH, '#34d399');
+                    drawLaserLine(mx, cy, imgX, tipY, '#fb7185', true, 1.5, false);
+                } else if (type === 'concave') {
+                    const fx = mx - f;
+                    // 光線1：平行主軸 → 反射過焦點 F
+                    drawRayWithArrow(objX, tipY, mx, tipY, '#38bdf8');
+                    const slope1 = (cy - tipY) / (fx - mx);
+                    drawRayWithArrow(mx, tipY, 20, tipY + slope1 * (20 - mx), '#38bdf8');
+                    if (isVirtual) drawLaserLine(mx, tipY, imgX, cy - imgH, '#fb7185', true, 1.5, false);
+
+                    // 光線2：射向鏡心 O → 對稱反射
+                    drawRayWithArrow(objX, tipY, mx, cy, '#34d399');
+                    const slope2 = (cy - tipY) / (mx - objX);
+                    drawRayWithArrow(mx, cy, 20, cy + slope2 * (mx - 20), '#34d399');
+                    if (isVirtual) drawLaserLine(mx, cy, imgX, cy - imgH, '#fb7185', true, 1.5, false);
+                } else {
+                    // 凸面鏡
+                    const fx = mx + f;
+                    // 光線1：平行主軸 → 反射光延長線過右側焦點 F
+                    drawRayWithArrow(objX, tipY, mx, tipY, '#38bdf8');
+                    const slope1 = (tipY - cy) / (mx - fx);
+                    drawRayWithArrow(mx, tipY, 20, tipY + slope1 * (20 - mx), '#38bdf8');
+                    drawLaserLine(mx, tipY, fx, cy, '#fb7185', true, 1.5, false);
+
+                    // 光線2：射向鏡心 O → 對稱反射
+                    drawRayWithArrow(objX, tipY, mx, cy, '#34d399');
+                    const slope2 = (cy - tipY) / (mx - objX);
+                    drawRayWithArrow(mx, cy, 20, cy + slope2 * (mx - 20), '#34d399');
+                    drawLaserLine(mx, cy, imgX, cy - imgH, '#fb7185', true, 1.5, false);
+                }
+            }
+
+            // 繪製物體與像
+            drawObjectArrow(objX, cy, objH, '#f8fafc', '物體');
+            if (noImage) {
+                setAlert('⚠️ 物體位於焦點上 (p = F)，反射光平行，無法成像！');
+            } else if (imgX > -100 && imgX < cw + 100) {
+                drawObjectArrow(imgX, cy, imgH, isVirtual ? '#fb7185' : '#34d399', isVirtual ? '虛像' : '實像', isVirtual);
+            }
+
+            // 更新性質面板
+            let propHTML = '';
+            if (type === 'plane') {
+                propHTML = `
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">成像性質</span><span class="font-bold text-rose-400">正立、等大、左右相反虛像</span></div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">像距</span><span class="text-sky-300 font-mono">鏡後 ${Math.round(p)} cm (與物距相等)</span></div>
+                    <div class="flex justify-between py-1.5"><span class="text-slate-400">生活應用</span><span class="text-slate-200">穿衣鏡、潛望鏡</span></div>
+                `;
+            } else if (type === 'convex') {
+                propHTML = `
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">成像性質</span><span class="font-bold text-rose-400">正立、縮小虛像</span></div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">像距位置</span><span class="text-sky-300 font-mono">鏡後 ${Math.abs(Math.round(q))} cm (焦點內)</span></div>
+                    <div class="flex justify-between py-1.5"><span class="text-slate-400">生活應用</span><span class="text-slate-200">轉角廣角鏡、汽車後照鏡</span></div>
+                `;
+            } else {
+                let desc = '', app = '';
+                if (noImage) {
+                    desc = '不成像 (反射光平行)'; app = '手電筒反光罩、汽車頭燈';
+                } else if (isVirtual) {
+                    desc = '正立、放大虛像'; app = '化妝鏡、牙醫口鏡';
+                } else {
+                    const size = Math.abs(Math.abs(imgH / objH) - 1) < 0.08 ? '等大' : (Math.abs(imgH) > objH ? '放大' : '縮小');
+                    desc = `倒立、${size}實像`;
+                    app = '太陽能集熱器、天文望遠鏡';
+                }
+                propHTML = `
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">成像性質</span><span class="font-bold ${isVirtual ? 'text-rose-400' : 'text-emerald-400'}">${desc}</span></div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">放大倍率</span><span class="text-sky-300 font-mono">${noImage ? '∞' : Math.abs(imgH/objH).toFixed(2) + ' 倍'}</span></div>
+                    <div class="flex justify-between py-1.5"><span class="text-slate-400">生活應用</span><span class="text-slate-200">${app}</span></div>
+                `;
+            }
+            document.getElementById('propertiesContainer').innerHTML = propHTML;
+        }
+
+        // ==========================================
+        // 單元 4：光的折射 (Refraction of Light)
+        // ==========================================
+        function drawRefraction() {
+            const { n1, n2, angle } = state.refraction;
+            const m1 = MEDIA_LIST.find(m => m.n === n1) || MEDIA_LIST[0];
+            const m2 = MEDIA_LIST.find(m => m.n === n2) || MEDIA_LIST[1];
+            const cx = cw * 0.5;
+            const cy = ch * 0.5;
+            const rad1 = (angle * Math.PI) / 180;
+
+            // 繪製上下介質背景
+            ctx.fillStyle = m1.color;
+            ctx.fillRect(0, 0, cw, cy);
+            ctx.fillStyle = m2.color;
+            ctx.fillRect(0, cy, cw, ch - cy);
+
+            // 介質分界面與標籤
+            drawLaserLine(0, cy, cw, cy, 'rgba(148,163,184,0.6)', false, 2, false);
+            drawLaserLine(cx, 20, cx, ch - 20, '#64748b', true, 1.5, false);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = 'bold 13px "Noto Sans TC"';
+            ctx.textAlign = 'left';
+            ctx.fillText(`介質一：${m1.name} (n₁ = ${n1.toFixed(2)})`, 16, 28);
+            ctx.fillText(`介質二：${m2.name} (n₂ = ${n2.toFixed(2)})`, 16, ch - 16);
+
+            // 入射線
+            const rayLen = Math.min(cw * 0.42, cy - 25);
+            const incX = cx - rayLen * Math.sin(rad1);
+            const incY = cy - rayLen * Math.cos(rad1);
+            drawRayWithArrow(incX, incY, cx, cy, '#38bdf8');
+
+            // 司乃耳定律計算折射角
+            const sinTheta2 = (n1 / n2) * Math.sin(rad1);
+            const isTIR = sinTheta2 > 1; // 全反射條件
+
+            // 反射線 (全反射時為強光，一般折射時為微弱反射光)
+            const refX = cx + rayLen * Math.sin(rad1);
+            const refY = cy - rayLen * Math.cos(rad1);
+            if (isTIR) {
+                drawRayWithArrow(cx, cy, refX, refY, '#fbbf24');
+                setAlert('⚡ 發生「全反射」現象！(入射角 > 臨界角)');
+            } else {
+                drawLaserLine(cx, cy, refX, refY, 'rgba(251, 191, 36, 0.3)', false, 1.5, false);
+                // 折射線
+                const rad2 = Math.asin(sinTheta2);
+                const deg2 = (rad2 * 180) / Math.PI;
+                const refrX = cx + rayLen * Math.sin(rad2);
+                const refrY = cy + rayLen * Math.cos(rad2);
+                drawRayWithArrow(cx, cy, refrX, refrY, '#34d399');
+
+                // 繪製入射角與折射角弧線
+                if (angle > 0) {
+                    const arcR = 45;
+                    ctx.save();
+                    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.arc(cx, cy, arcR, -Math.PI / 2 - rad1, -Math.PI / 2); ctx.stroke();
+                    ctx.strokeStyle = '#34d399';
+                    ctx.beginPath(); ctx.arc(cx, cy, arcR, Math.PI / 2 - rad2, Math.PI / 2); ctx.stroke();
+
+                    ctx.font = 'bold 12px Inter';
+                    ctx.fillStyle = '#38bdf8'; ctx.textAlign = 'right';
+                    ctx.fillText(`θ₁=${angle}°`, cx - 10, cy - arcR - 8);
+                    ctx.fillStyle = '#34d399'; ctx.textAlign = 'left';
+                    ctx.fillText(`θ₂=${deg2.toFixed(1)}°`, cx + 10, cy + arcR + 18);
+                    ctx.restore();
+                }
+
+                // 偏折方向判斷
+                let bendText = '不偏折';
+                if (angle > 0) {
+                    if (n2 > n1) bendText = '偏向法線 (快 → 慢)';
+                    else if (n2 < n1) bendText = '偏離法線 (慢 → 快)';
+                }
+                const critText = n1 > n2 ? `${(Math.asin(n2/n1)*180/Math.PI).toFixed(1)}°` : '無 (需由慢到快)';
+
+                document.getElementById('propertiesContainer').innerHTML = `
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">入射角 / 折射角</span><span class="font-bold font-mono text-sky-300">${angle}° / ${deg2.toFixed(1)}°</span></div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">偏折方向</span><span class="font-bold text-emerald-400">${bendText}</span></div>
+                    <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">光速比較</span><span class="text-slate-200">${n1 < n2 ? '上層較快 > 下層較慢' : (n1 > n2 ? '上層較慢 < 下層較快' : '兩層光速相同')}</span></div>
+                    <div class="flex justify-between py-1.5"><span class="text-slate-400">臨界角 (θc)</span><span class="text-amber-400 font-mono">${critText}</span></div>
+                `;
+                return;
+            }
+
+            // 全反射時的性質面板
+            const critDeg = (Math.asin(n2 / n1) * 180 / Math.PI).toFixed(1);
+            document.getElementById('propertiesContainer').innerHTML = `
+                <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">目前現象</span><span class="font-bold text-rose-400">全反射 (無折射光)</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">入射角 / 反射角</span><span class="font-bold font-mono text-amber-300">${angle}° / ${angle}°</span></div>
+                <div class="flex justify-between py-1.5"><span class="text-slate-400">臨界角 (θc)</span><span class="text-amber-400 font-mono">${critDeg}°</span></div>
+            `;
+        }
+
+        // ==========================================
+        // 單元 5：透鏡成像 (Lens Imaging)
+        // ==========================================
+        function drawLens() {
+            const { type, p, f } = state.lens;
+            const cx = cw * 0.5;
+            const cy = ch * 0.54;
+            const objX = cx - p;
+            const objH = 65;
+
+            // 主軸
+            drawLaserLine(20, cy, cw - 20, cy, 'rgba(148,163,184,0.35)', false, 1.5, false);
+
+            // 繪製透鏡本體
+            ctx.save();
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            if (type === 'convex') {
+                // 凸透鏡
+                ctx.moveTo(cx, 45);
+                ctx.quadraticCurveTo(cx + 22, cy, cx, ch - 45);
+                ctx.quadraticCurveTo(cx - 22, cy, cx, 45);
+            } else {
+                // 凹透鏡
+                ctx.moveTo(cx - 14, 45);
+                ctx.lineTo(cx + 14, 45);
+                ctx.quadraticCurveTo(cx + 3, cy, cx + 14, ch - 45);
+                ctx.lineTo(cx - 14, ch - 45);
+                ctx.quadraticCurveTo(cx - 3, cy, cx - 14, 45);
+            }
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // 標示 O, F, 2F
+            const pts = [
+                { x: cx, label: 'O', col: '#94a3b8' },
+                { x: cx - f, label: 'F', col: '#fbbf24' },
+                { x: cx + f, label: 'F', col: '#fbbf24' },
+                { x: cx - 2 * f, label: '2F', col: '#94a3b8' },
+                { x: cx + 2 * f, label: '2F', col: '#94a3b8' }
+            ];
+            pts.forEach(pt => {
+                if (pt.x > 15 && pt.x < cw - 15) {
+                    ctx.fillStyle = pt.col;
+                    ctx.beginPath(); ctx.arc(pt.x, cy, 3.5, 0, Math.PI * 2); ctx.fill();
+                    ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
+                    ctx.fillText(pt.label, pt.x, cy + 18);
+                }
+            });
+
+            // 計算成像 (薄透鏡公式 1/p + 1/q = 1/f)
+            const fSigned = type === 'convex' ? f : -f;
+            let q, imgH, isVirtual = false, noImage = false;
+            if (type === 'convex' && Math.abs(p - f) < 2) {
+                noImage = true;
+            } else {
+                q = (p * fSigned) / (p - fSigned);
+                imgH = objH * (-q / p);
+                isVirtual = q < 0;
+            }
+            const imgX = cx + q;
+            const tipY = cy - objH;
+
+            // 繪製三條標準作圖光線
+            if (type === 'convex') {
+                // 光線 1：平行主軸 → 折射過右側焦點 F
+                drawRayWithArrow(objX, tipY, cx, tipY, '#38bdf8');
+                const slope1 = (cy - tipY) / (f);
+                drawRayWithArrow(cx, tipY, cw - 15, tipY + slope1 * (cw - 15 - cx), '#38bdf8');
+                if (isVirtual) drawLaserLine(cx, tipY, imgX, cy - imgH, '#38bdf8', true, 1.5, false);
+
+                // 光線 2：過鏡心 O 不偏折
+                const slope2 = (cy - tipY) / (cx - objX);
+                drawRayWithArrow(objX, tipY, cw - 15, tipY + slope2 * (cw - 15 - objX), '#fbbf24');
+                if (isVirtual) drawLaserLine(objX, tipY, imgX, cy - imgH, '#fbbf24', true, 1.5, false);
+
+                // 光線 3：過左側焦點 F → 折射平行主軸 (p != f 時繪製)
+                if (!noImage && Math.abs(p - f) > 10) {
+                    const slope3 = (cy - tipY) / ((cx - f) - objX);
+                    const hitY = tipY + slope3 * (cx - objX);
+                    if (hitY > 30 && hitY < ch - 30) {
+                        drawRayWithArrow(objX, tipY, cx, hitY, '#34d399');
+                        drawRayWithArrow(cx, hitY, cw - 15, hitY, '#34d399');
+                        if (isVirtual) drawLaserLine(cx, hitY, imgX, cy - imgH, '#34d399', true, 1.5, false);
+                    }
+                }
+            } else {
+                // 凹透鏡
+                // 光線 1：平行主軸 → 折射光反向延長線過左側焦點 F
+                drawRayWithArrow(objX, tipY, cx, tipY, '#38bdf8');
+                const slope1 = (tipY - cy) / (f);
+                drawRayWithArrow(cx, tipY, cw - 15, tipY + slope1 * (cw - 15 - cx), '#38bdf8');
+                drawLaserLine(cx, tipY, cx - f, cy, '#38bdf8', true, 1.5, false);
+
+                // 光線 2：過鏡心 O 不偏折
+                const slope2 = (cy - tipY) / (cx - objX);
+                drawRayWithArrow(objX, tipY, cw - 15, tipY + slope2 * (cw - 15 - objX), '#fbbf24');
+
+                // 光線 3：指向右側焦點 F → 折射平行主軸
+                const slope3 = (cy - tipY) / ((cx + f) - objX);
+                const hitY = tipY + slope3 * (cx - objX);
+                drawRayWithArrow(objX, tipY, cx, hitY, '#34d399');
+                drawRayWithArrow(cx, hitY, cw - 15, hitY, '#34d399');
+                drawLaserLine(cx, hitY, imgX, hitY, '#34d399', true, 1.5, false);
+            }
+
+            // 繪製物體與像
+            drawObjectArrow(objX, cy, objH, '#f8fafc', '物體');
+            if (noImage) {
+                setAlert('⚠️ 物體位於焦點上 (p = F)，折射光平行，無法成像！');
+            } else if (imgX > -150 && imgX < cw + 150) {
+                drawObjectArrow(imgX, cy, imgH, isVirtual ? '#fb7185' : '#34d399', isVirtual ? '虛像' : '實像', isVirtual);
+            }
+
+            // 動態成像性質表
+            let region = '', imgPos = '', prop = '', app = '';
+            if (type === 'concave') {
+                region = '任意位置';
+                imgPos = '同側焦點內 (q < F)';
+                prop = '正立、縮小虛像';
+                app = '近視眼鏡、貓眼門鏡';
+            } else {
+                if (p > 2 * f + 4) {
+                    region = '兩倍焦距外 (p > 2F)'; imgPos = '異側 F ~ 2F 間'; prop = '倒立、縮小實像'; app = '照相機、人眼水晶體';
+                } else if (Math.abs(p - 2 * f) <= 4) {
+                    region = '兩倍焦距上 (p = 2F)'; imgPos = '異側 2F 上'; prop = '倒立、等大實像'; app = '複印機';
+                } else if (p > f + 2) {
+                    region = '一倍至兩倍焦距間 (F < p < 2F)'; imgPos = '異側 2F 外'; prop = '倒立、放大實像'; app = '投影機、幻燈機';
+                } else if (noImage) {
+                    region = '焦點上 (p = F)'; imgPos = '無窮遠處'; prop = '不成像'; app = '探照燈、手電筒';
+                } else {
+                    region = '焦點內 (p < F)'; imgPos = '同側物體後方'; prop = '正立、放大虛像'; app = '放大鏡、遠視/老花眼鏡';
+                }
+            }
+
+            document.getElementById('propertiesContainer').innerHTML = `
+                <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">物體位置</span><span class="font-bold text-sky-300">${region}</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">像的位置</span><span class="text-slate-200">${imgPos}</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">成像性質</span><span class="font-bold ${isVirtual ? 'text-rose-400' : 'text-emerald-400'}">${prop}</span></div>
+                <div class="flex justify-between py-1.5"><span class="text-slate-400">光學儀器應用</span><span class="text-amber-300 font-medium">${app}</span></div>
+            `;
+        }
+
+        // ==========================================
+        // 畫布滑鼠與觸控拖曳互動 (支援單元 3 與 5)
+        // ==========================================
+        function getPointerX(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            return clientX - rect.left;
+        }
+
+        function handleDragStart(e) {
+            if (state.currentUnit !== 'mirror' && state.currentUnit !== 'lens') return;
+            state.isDragging = true;
+            handleDragMove(e);
+        }
+
+        function handleDragMove(e) {
+            if (!state.isDragging) return;
+            const x = getPointerX(e);
+            if (state.currentUnit === 'mirror') {
+                const mx = cw * 0.55;
+                const newP = Math.max(30, Math.min(280, mx - x));
+                state.mirror.p = newP;
+                const slider = document.getElementById('slider-mp');
+                if (slider) slider.value = newP;
+                const valEl = document.getElementById('val-mp');
+                if (valEl) valEl.textContent = Math.round(newP) + ' cm';
+                draw();
+            } else if (state.currentUnit === 'lens') {
+                const cx = cw * 0.5;
+                const newP = Math.max(25, Math.min(280, cx - x));
+                state.lens.p = newP;
+                const slider = document.getElementById('slider-lp');
+                if (slider) slider.value = newP;
+                const valEl = document.getElementById('val-lp');
+                if (valEl) valEl.textContent = Math.round(newP) + ' cm';
+                draw();
+            }
+        }
+
+        function handleDragEnd() { state.isDragging = false; }
+
+        canvas.addEventListener('mousedown', handleDragStart);
+        window.addEventListener('mousemove', handleDragMove);
+        window.addEventListener('mouseup', handleDragEnd);
+        canvas.addEventListener('touchstart', handleDragStart, { passive: true });
+        window.addEventListener('touchmove', handleDragMove, { passive: true });
+        window.addEventListener('touchend', handleDragEnd);
+
+        // ==========================================
+        // 隨堂小測驗系統 (5 題國中理化光學選擇題)
+        // ==========================================
+        const QUIZ_DATA = [
+            {
+                q: '1. 做針孔成像實驗時，若將原本圓形的針孔稍微挖大（但仍可成像），紙屏上的像會有什麼變化？',
+                options: ['變亮且變清晰', '變亮但變模糊', '變暗且變模糊', '像的形狀會跟著變大'],
+                ans: 1,
+                exp: '針孔變大時，通過的光線量增加，因此成像會「變亮」；但來自物體同一點的光束變粗、光斑重疊，導致成像「變模糊」。'
+            },
+            {
+                q: '2. 我們能夠從教室的各個角落清楚看見黑板上的粉筆字，這主要是利用光的哪一種現象？',
+                options: ['單向反射（鏡面反射）', '漫射（漫反射）', '全反射', '光的折射'],
+                ans: 1,
+                exp: '黑板表面其實是粗糙的，光線照射後會發生「漫射」，反射光向四面八方散開，因此各個角度的同學都能看見。'
+            },
+            {
+                q: '3. 道路轉角處常設有廣角鏡以擴大駕駛人的視野，請問這種廣角鏡是哪一種面鏡？其成像性質為何？',
+                options: ['凹面鏡，正立放大虛像', '凸面鏡，正立縮小虛像', '凹面鏡，倒立縮小實像', '平面鏡，正立等大虛像'],
+                ans: 1,
+                exp: '轉角廣角鏡與汽車後照鏡皆為「凸面鏡」，能發散光線，永遠成「正立、縮小的虛像」，藉此擴大可視範圍。'
+            },
+            {
+                q: '4. 一束雷射光從「空氣」斜向射入「水中」，請問光線進入水中後的偏折方向與速率變化為何？',
+                options: ['偏向法線，速率變慢', '偏向法線，速率變快', '偏離法線，速率變慢', '偏離法線，速率變快'],
+                ans: 0,
+                exp: '光在空氣中速率大於水中，由快介質進入慢介質時，速率變慢且「偏向法線」（入射角 > 折射角）。'
+            },
+            {
+                q: '5. 小明用凸透鏡當作「放大鏡」來觀察郵票，請問郵票應該放在凸透鏡的哪個位置？',
+                options: ['兩倍焦距外 (p > 2F)', '一倍至兩倍焦距間 (F < p < 2F)', '焦點上 (p = F)', '焦點以內 (p < F)'],
+                ans: 3,
+                exp: '物體置於凸透鏡的「焦點以內 (p < F)」時，會在同側形成「正立、放大的虛像」，即為放大鏡的原理。'
+            }
+        ];
+
+        let userAnswers = {};
+
+        function openQuizModal() {
+            const modal = document.getElementById('quizModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderQuiz();
+        }
+
+        function closeQuizModal() {
+            const modal = document.getElementById('quizModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function resetQuiz() {
+            userAnswers = {};
+            renderQuiz();
+        }
+
+        function selectQuizOption(qIdx, optIdx) {
+            if (userAnswers[qIdx] !== undefined) return; // 已作答不可重複修改
+            userAnswers[qIdx] = optIdx;
+            renderQuiz();
+        }
+
+        function renderQuiz() {
+            const body = document.getElementById('quizBody');
+            let correctCount = 0;
+            let answeredCount = 0;
+
+            body.innerHTML = QUIZ_DATA.map((item, qIdx) => {
+                const chosen = userAnswers[qIdx];
+                const isAnswered = chosen !== undefined;
+                if (isAnswered) {
+                    answeredCount++;
+                    if (chosen === item.ans) correctCount++;
+                }
+
+                const optsHTML = item.options.map((opt, optIdx) => {
+                    let cls = 'bg-slate-800/80 border-slate-700 text-slate-200 hover:bg-slate-700/80';
+                    if (isAnswered) {
+                        if (optIdx === item.ans) {
+                            cls = 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold';
+                        } else if (optIdx === chosen && chosen !== item.ans) {
+                            cls = 'bg-rose-500/20 border-rose-500 text-rose-300';
+                        } else {
+                            cls = 'bg-slate-800/40 border-slate-800 text-slate-500';
+                        }
+                    }
+                    return `<button onclick="selectQuizOption(${qIdx}, ${optIdx})" class="w-full text-left px-4 py-2.5 rounded-lg border text-sm transition ${cls}">${String.fromCharCode(65 + optIdx)}. ${opt}</button>`;
+                }).join('');
+
+                const expHTML = isAnswered ? `
+                    <div class="mt-3 p-3 rounded-lg text-xs leading-relaxed ${chosen === item.ans ? 'bg-emerald-950/60 border border-emerald-800/60 text-emerald-200' : 'bg-rose-950/60 border border-rose-800/60 text-rose-200'}">
+                        <strong>${chosen === item.ans ? '✅ 答對了！' : '❌ 答錯了！正確答案為 ' + String.fromCharCode(65 + item.ans)}</strong><br>
+                        解析：${item.exp}
+                    </div>
+                ` : '';
+
+                return `
+                    <div class="bg-slate-950/50 border border-slate-800 rounded-xl p-4">
+                        <p class="font-semibold text-white mb-3 text-sm leading-relaxed">${item.q}</p>
+                        <div class="space-y-2">${optsHTML}</div>
+                        ${expHTML}
+                    </div>
+                `;
+            }).join('');
+
+            const scoreEl = document.getElementById('quizScoreText');
+            scoreEl.textContent = answeredCount > 0 ? `目前作答：${answeredCount} / 5 題｜得分：${correctCount * 20} 分` : '請點選選項作答';
+        }
+
+        // ==========================================
+        // 啟動應用程式
+        // ==========================================
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchUnit(btn.dataset.unit));
+        });
+
+        window.onload = () => {
+            switchUnit('pinhole');
+            resizeCanvas();
+        };
+    </script>
+</body>
+</html>
